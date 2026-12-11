@@ -1,4 +1,13 @@
 
+## [1.3.0](https://github.com/t21n/solix-exporter/compare/v1.2.2...v1.3.0) (2026-12-11)
+
+### Features
+
+* Publish device online state as gauge ([b7abada](https://github.com/t21n/solix-exporter/commit/b7abada199a7746cadab0cbea01f0e87a537005e))
+
+
+
+
 ## [1.2.2](https://github.com/t21n/solix-exporter/compare/v1.2.1...v1.2.2) (2026-08-18)
 
 ### Bug Fixes
