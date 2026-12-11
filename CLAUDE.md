@@ -97,6 +97,7 @@ Endpoint: `GET /` (default port 3000)
 | Metric | Type | Description |
 |---|---|---|
 | `solar_api_status` | gauge | `0` = data available, `-1` = no data |
+| `solar_device_online` | gauge | `1` = Solarbank connected to Anker cloud, `0` = offline (values below are then stale/zero) |
 | `solar_now_p` | gauge | Current solar input (W) |
 | `solar_now_bat` | gauge | Battery state of charge (%) |
 | `solar_now_bat_charge_p` | gauge | Battery charge power (W) |

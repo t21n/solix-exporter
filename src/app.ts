@@ -23,6 +23,9 @@ function restService() {
 # TYPE solar_api_status gauge
 # HELP solar_api_status Status of the Solix API, 1 (normal), -1 (error)
 solar_api_status 0
+# HELP solar_device_online Whether the Solarbank is connected to the Anker cloud, 1 (online), 0 (offline)
+# TYPE solar_device_online gauge
+solar_device_online ${Math.round(<number>deviceInfo.online)}
 # HELP solar_now_p current watt of solar
 # TYPE solar_now_p gauge
 solar_now_p ${Math.round(<number>deviceInfo.solar_total)}

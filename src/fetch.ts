@@ -1,5 +1,10 @@
  
-import { LoginResultResponse, SolixApi } from '@t21n/solix-api';
+import {
+  LoginResultResponse,
+  SolarbankConnectionState,
+  SolixApi,
+  getConnectionInfo,
+} from '@t21n/solix-api';
 import { getConfig } from './config';
 import { consoleLogger } from './logger';
 import { FilePersistence, Persistence } from './persistence';
@@ -7,6 +12,9 @@ import { FilePersistence, Persistence } from './persistence';
 function isLoginValid(loginData: LoginResultResponse, now: Date = new Date()) {
   return new Date(loginData.token_expires_at * 1000).getTime() > now.getTime();
 }
+
+// Last known connection state per device, used to log online/offline transitions
+const lastConnectionState = new Map<string, SolarbankConnectionState>();
 
 export async function fetchAndPublish(): Promise<Map<string, object>> {
   const config = getConfig();
@@ -61,6 +69,21 @@ export async function fetchAndPublish(): Promise<Map<string, object>> {
   for (const site of sites) {
     const scenInfo = await loggedInApi.scenInfo(site.site_id);
     const deviceSn = scenInfo.data.solarbank_info.solarbank_list[0].device_sn;
+    const connection = getConnectionInfo(scenInfo.data);
+    const connectionState =
+      connection.devices.find((d) => d.device_sn === deviceSn)?.state ??
+      connection.state;
+    const previousState = lastConnectionState.get(deviceSn);
+    if (previousState !== connectionState) {
+      if (previousState === undefined) {
+        logger.log(`Device ${deviceSn} is ${connectionState}`);
+      } else {
+        logger.warn(
+          `Device ${deviceSn} changed from ${previousState} to ${connectionState}`,
+        );
+      }
+      lastConnectionState.set(deviceSn, connectionState);
+    }
     logger.debug(
       `Logging for device ${deviceSn}`,
       JSON.stringify(scenInfo, null, '\t'),
@@ -73,6 +96,7 @@ export async function fetchAndPublish(): Promise<Map<string, object>> {
     logger.debug('energyAnalysis', JSON.stringify(energyAnalysis, null, '\t'));
     logger.debug('scenInfo', scenInfo);
     devices.set(scenInfo.data.solarbank_info.solarbank_list[0].device_sn, {
+      online: connectionState === 'online' ? 1 : 0,
       solar_pv1: Number(scenInfo.data.solarbank_info.solar_power_1),
       solar_pv2: Number(scenInfo.data.solarbank_info.solar_power_2),
       solar_pv3: Number(scenInfo.data.solarbank_info.solar_power_3),
