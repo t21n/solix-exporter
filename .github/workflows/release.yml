@@ -1,117 +1,49 @@
-name: Create release # You may choose a different name
-run-name: ${{ inputs.releaseversion }} # Enumerates entries in the "workflow runs" view
+name: Create release
+
 on:
   workflow_dispatch:
     inputs:
-      releaseversion:
-        description: 'Release version'
-        required: true
+      release_type:
+        description: 'Type of release to build'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - custom
+        required: false
+        default: 'patch'
+      custom_version:
+        description: "Version to release (only used when release_type is 'custom', e.g. 1.2.3)"
         type: string
-        default: 'X.Y.Z'
+        required: false
+        default: ''
+      draft_release:
+        description: 'Create the GitHub release as a draft'
+        type: boolean
+        required: false
+        default: true
 
 jobs:
-  release: # Arbitrarily chosen
+  release:
     name: Release
-    runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       packages: write
       attestations: write
       id-token: write
-    steps:
-      - uses: actions/create-github-app-token@v3
-        id: app-token
-        with:
-          app-id: ${{ vars.CI_APP_ID }}
-          private-key: ${{ secrets.CI_PRIVATE_KEY }}
-
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          token: ${{ steps.app-token.outputs.token }}
-          ref: ${{ github.head_ref }}
-
-      - name: Get GitHub App User ID
-        id: get-user-id
-        run: echo "user-id=$(gh api "/users/${{ steps.app-token.outputs.app-slug }}[bot]" --jq .id)" >> "$GITHUB_OUTPUT"
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-
-      - name: Configure Git author
-        run: |
-          git config --global user.name '${{ steps.app-token.outputs.app-slug }}[bot]'
-          git config --global user.email '${{ steps.get-user-id.outputs.user-id }}+${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com>'
-
-      - name: Setup NodeJS
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
-
-      - name: Package Application
-        run: |
-          npm run clean
-          npm version --no-git-tag-version ${{ github.event.inputs.releaseversion }}
-          npm run build
-
-      - name: Write version vars
-        run: |
-          BUILD_DATE=`date -u +"%Y-%m-%dT%H:%M:%SZ"`
-          BRANCH=${GITHUB_REF_NAME#v}
-          APP_VERSION=$(cat package.json | grep version| head -1 | awk -F: '{ print $2 }' | sed 's/[",]//g')
-          echo Version: $APP_VERSION
-          echo "VERSION=$APP_VERSION" >> $GITHUB_ENV
-          echo "APP_VERSION=$APP_VERSION" >> $GITHUB_ENV
-          echo "BUILD_DATE=$BUILD_DATE" >> $GITHUB_ENV
-
-      - name: Install Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.14'
-          check-latest: true
-
-      - name: Build Container Image
-        id: build-image
-        uses: redhat-actions/buildah-build@v3
-        with:
-          image: tools4homeautomation/solix-exporter
-          tags: 'latest ${{ github.event.inputs.releaseversion }}'
-          containerfiles: |
-            ./Dockerfile
-          build-args: |
-            BUILD_DATE=${{ env.BUILD_DATE }}
-            APP_VERSION=${{ github.event.inputs.releaseversion }}
-
-      - name: Push To Docker Hub
-        id: push-to-dockerhub-preview
-        uses: redhat-actions/push-to-registry@v3
-        with:
-          image: ${{ steps.build-image.outputs.image }}
-          tags: 'latest ${{ github.event.inputs.releaseversion }}'
-          registry: registry.hub.docker.com
-          username: ${{ vars.DOCKER_HUB_USER }}
-          password: ${{ secrets.DOCKER_HUB_TOKEN }}
-      - name: Generate Changelog
-        uses: orhun/git-cliff-action@v4
-        with:
-          config: cliff.toml
-          args: --tag v${{ inputs.releaseversion }} --prepend CHANGELOG.md --unreleased
-        env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-
-      - name: Commit Changelog
-        run: |
-          git add CHANGELOG.md
-          git diff --staged --quiet || git commit -m "chore(release): update changelog for v${{ inputs.releaseversion }}"
-          git push
-
-      - name: Create Release on GH
-        id: tag-and-release
-        uses: avakar/tag-and-release@v1.0.0
-        with:
-          draft: true
-          release_name: ${{ github.event.inputs.releaseversion }}
-          tag_name: v${{ github.event.inputs.releaseversion }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    uses: m13tLabs/gh-actions-templates/.github/workflows/docker-release.yml@main
+    with:
+      images: '["docker.io/tools4homeautomation/solix-exporter"]'
+      client_id: ${{ vars.CI_APP_ID }}
+      release_type: ${{ inputs.release_type }}
+      custom_version: ${{ inputs.custom_version }}
+      default_branch: develop
+      version_file: package.json
+      # Keep package-lock.json in step with package.json (the template only bumps version_file)
+      bump_command: |
+        jq --arg v "$RELEASE_VERSION" '.version = $v | .packages[""].version = $v' package-lock.json > package-lock.json.new
+        mv package-lock.json.new package-lock.json
+      dockerhub: true
+      draft_release: ${{ inputs.draft_release }}
+    secrets: inherit
