@@ -46,4 +46,7 @@ jobs:
         mv package-lock.json.new package-lock.json
       dockerhub: true
       draft_release: ${{ inputs.draft_release }}
-    secrets: inherit
+    # `secrets: inherit` doesn't work across organizations (t21n -> m13tLabs), so pass them explicitly
+    secrets:
+      CI_PRIVATE_KEY: ${{ secrets.CI_PRIVATE_KEY }}
+      DOCKER_HUB_TOKEN: ${{ secrets.DOCKER_HUB_TOKEN }}
