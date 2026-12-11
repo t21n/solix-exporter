@@ -1,4 +1,13 @@
 
+## [1.3.1](https://github.com/t21n/solix-exporter/compare/v1.3.0...v1.3.1) (2026-12-11)
+
+### Testing
+
+* Fix test error ([16886ea](https://github.com/t21n/solix-exporter/commit/16886ea051a1f9f4d7750324145b9924aeca9b0a))
+
+
+
+
 ## [1.2.2](https://github.com/t21n/solix-exporter/compare/v1.2.1...v1.2.2) (2026-12-11)
 
 ### Testing
