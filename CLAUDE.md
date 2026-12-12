@@ -17,17 +17,7 @@ The poll loop in `app.ts` calls `fetchDeviceStats()` (-> `fetchAndPublish()` in 
 
 ## API dependency
 
-Solix API calls are provided by the npm package **`@t21n/solix-api`** (pinned to `0.2.6`). The local sibling repo `../solix-api` contains the source (currently at a newer version).
-
-Because the published 0.2.6 package does not ship `.d.ts` declaration files, `tsconfig.json` uses a `paths` alias to resolve types from the local source:
-
-```json
-"paths": {
-  "@t21n/solix-api": ["../solix-api/src/index"]
-}
-```
-
-Runtime uses the installed npm package; TypeScript type-checking uses the local source. Both have the same public API shape.
+Solix API calls are provided by the npm package **`@t21n/solix-api`** (pinned in `package.json`, currently `1.0.1`, which ships its own `.d.ts` files). The sibling repo `../solix-api` contains the source. There is no `tsconfig` `paths` alias any more.
 
 ## Environment variables
 
@@ -52,8 +42,14 @@ npm run build      # compile TypeScript to bin/
 npm start          # run compiled output (requires build)
 npm run lint       # type-check + eslint
 npm run lint:fix   # auto-fix lint issues
+npm test           # lint + unit tests
+npm run test:unit  # unit tests only (mocked API, no credentials)
 npm run e2e        # run e2e tests (requires real credentials in env)
 ```
+
+## Unit tests
+
+`test/unit/` runs without credentials: `metrics` (rendering + staleness), `persistence` (incl. corrupt token file), `config`, `fetch` (mocked `SolixApi`: cached/expired token, rate-limited login, shared-account fallback, offline device, no Solarbank, state-change logging). `app.ts` has side effects on import (poll loop, HTTP server), so keep logic in `metrics.ts`/`fetch.ts`, not there.
 
 ## E2E tests
 
@@ -86,9 +82,12 @@ docker run -d \
 
 The image is built and pushed to Docker Hub via CI: `:latest` on tag push, `:next` and `:<version>_rc` on merge to `develop`.
 
-## Known bug: energyAnalysis date formatting
+## Behaviour notes
 
-`energyAnalysis()` in `src/api.ts` uses `getUTCMonth()` which is 0-indexed. January produces `"2024-00-15"` instead of `"2024-01-15"`. This bug is present in both this repo and the `solix-api` package.
+- The exporter no longer calls `energyAnalysis` or `getRelateAndBindDevices` (results were never used, and every call counts against the API rate limit). The old `energyAnalysis` month bug is fixed in `solix-api` and irrelevant here.
+- A site without a Solarbank is skipped with a warning instead of crashing the poll.
+- A corrupt `auth.data` is treated as "no cached login" (re-login) instead of failing every poll.
+- When polls keep failing, the last values are no longer served as fresh: after 3 poll intervals without a success `/` returns `solar_api_status -1` (the Grafana alert `Solix - API Status` then fires).
 
 ## Prometheus metrics
 
@@ -96,7 +95,7 @@ Endpoint: `GET /` (default port 3000)
 
 | Metric | Type | Description |
 |---|---|---|
-| `solar_api_status` | gauge | `0` = data available, `-1` = no data |
+| `solar_api_status` | gauge | `0` = data available, `-1` = no data **or stale** (last successful poll older than 3 poll intervals, so a failing exporter no longer serves frozen values as fresh) |
 | `solar_device_online` | gauge | `1` = Solarbank connected to Anker cloud, `0` = offline (values below are then stale/zero) |
 | `solar_now_p` | gauge | Current solar input (W) |
 | `solar_now_bat` | gauge | Battery state of charge (%) |

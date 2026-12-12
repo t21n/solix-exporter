@@ -18,11 +18,11 @@ export class FilePersistence<T> implements Persistence<T> {
       const data = await fs.readFile(this.path, 'utf8');
       return JSON.parse(data) as T;
     } catch (err) {
-      if ((err as any).code === 'ENOENT') {
+      // Missing or corrupt (e.g. half-written) cache: act as if there is no login yet
+      if ((err as any).code === 'ENOENT' || err instanceof SyntaxError) {
         return null;
-      } 
-        throw err;
-      
+      }
+      throw err;
     }
   }
 }

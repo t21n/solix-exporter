@@ -7,19 +7,19 @@ import {
 } from '@t21n/solix-api';
 import { getConfig } from './config';
 import { consoleLogger } from './logger';
+import { DeviceStats } from './metrics';
 import { FilePersistence, Persistence } from './persistence';
 
-function isLoginValid(loginData: LoginResultResponse, now: Date = new Date()) {
+export function isLoginValid(loginData: LoginResultResponse, now: Date = new Date()) {
   return new Date(loginData.token_expires_at * 1000).getTime() > now.getTime();
 }
 
 // Last known connection state per device, used to log online/offline transitions
 const lastConnectionState = new Map<string, SolarbankConnectionState>();
 
-export async function fetchAndPublish(): Promise<Map<string, object>> {
+export async function fetchAndPublish(): Promise<Map<string, DeviceStats>> {
   const config = getConfig();
   const logger = consoleLogger(config.verbose);
-  const device = config.deviceSn;
   const api = new SolixApi({
     username: config.username,
     password: config.password,
@@ -30,7 +30,7 @@ export async function fetchAndPublish(): Promise<Map<string, object>> {
     config.loginStore,
   );
 
-  const devices = new Map<string, object>();
+  const devices = new Map<string, DeviceStats>();
   logger.log('Fetching data');
   let loginData = await persistence.retrieve();
   if (loginData == null || !isLoginValid(loginData)) {
@@ -62,13 +62,16 @@ export async function fetchAndPublish(): Promise<Map<string, object>> {
   } else {
     sites = siteHomepage.data.site_list;
   }
-  let deviceList = await loggedInApi.getRelateAndBindDevices();
-  logger.debug('deviceList', deviceList);
-
   /* eslint-disable no-restricted-syntax, no-await-in-loop */
   for (const site of sites) {
     const scenInfo = await loggedInApi.scenInfo(site.site_id);
-    const deviceSn = scenInfo.data.solarbank_info.solarbank_list[0].device_sn;
+    const solarbank = scenInfo.data.solarbank_info?.solarbank_list?.[0];
+    if (!solarbank) {
+      logger.warn(`Site ${site.site_id} has no Solarbank, skipping`);
+      // eslint-disable-next-line no-continue
+      continue;
+    }
+    const deviceSn = solarbank.device_sn;
     const connection = getConnectionInfo(scenInfo.data);
     const connectionState =
       connection.devices.find((d) => d.device_sn === deviceSn)?.state ??
@@ -88,38 +91,31 @@ export async function fetchAndPublish(): Promise<Map<string, object>> {
       `Logging for device ${deviceSn}`,
       JSON.stringify(scenInfo, null, '\t'),
     );
-    const energyAnalysis = await loggedInApi.energyAnalysis({
-      siteId: site.site_id,
-      deviceSn: device,
-      type: 'day',
-    });
-    logger.debug('energyAnalysis', JSON.stringify(energyAnalysis, null, '\t'));
     logger.debug('scenInfo', scenInfo);
-    devices.set(scenInfo.data.solarbank_info.solarbank_list[0].device_sn, {
+    devices.set(deviceSn, {
       online: connectionState === 'online' ? 1 : 0,
       solar_pv1: Number(scenInfo.data.solarbank_info.solar_power_1),
       solar_pv2: Number(scenInfo.data.solarbank_info.solar_power_2),
       solar_pv3: Number(scenInfo.data.solarbank_info.solar_power_3),
       solar_pv4: Number(scenInfo.data.solarbank_info.solar_power_4),
       solar_total: Number(
-        scenInfo.data.solarbank_info.solarbank_list[0].photovoltaic_power,
+        solarbank.photovoltaic_power,
       ),
       bat_soc: Number(
-        scenInfo.data.solarbank_info.solarbank_list[0].battery_power,
+        solarbank.battery_power,
       ),
       battery_charge: Number(
-        scenInfo.data.solarbank_info.solarbank_list[0].charging_power,
+        solarbank.charging_power,
       ),
       battery_discharge: Number(
         scenInfo.data.solarbank_info.battery_discharge_power,
       ),
       to_home: Number(scenInfo.data.solarbank_info.total_output_power),
     });
-    deviceList = await loggedInApi.getRelateAndBindDevices();
     logger.debug(
       'Current device stats',
       JSON.stringify(
-        devices.get(scenInfo.data.solarbank_info.solarbank_list[0].device_sn),
+        devices.get(solarbank.device_sn),
         null,
         '\t',
       ),
@@ -127,11 +123,9 @@ export async function fetchAndPublish(): Promise<Map<string, object>> {
   }
   /* eslint-enable no-restricted-syntax, no-await-in-loop */
   logger.log('Published.');
-  return new Promise<Map<string, object>>((resolve, reject) => {
-    resolve(devices);
-  });
+  return devices;
 }
 
-export async function fetchDeviceStats(): Promise<Map<string, object>> {
+export async function fetchDeviceStats(): Promise<Map<string, DeviceStats>> {
   return fetchAndPublish();
 }
