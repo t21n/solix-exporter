@@ -1,4 +1,51 @@
 
+## [1.3.2](https://github.com/t21n/solix-exporter/compare/v1.3.1...v1.3.2) (2026-12-13)
+
+### Bug Fixes
+
+* **deps:** Update dependency @t21n/solix-api to v1.0.2 ([6753faf](https://github.com/t21n/solix-exporter/commit/6753faf9c9a02518d7e1371ef1614e27697c48d7))
+
+* **deps:** Update dependency dotenv to v18 ([97e16e8](https://github.com/t21n/solix-exporter/commit/97e16e89159be8ea84b74f80c477d391782f6498))
+
+
+
+### Dependency Updates
+
+* **deps:** Update dependency typescript-eslint to v8.75.0 ([18e29d4](https://github.com/t21n/solix-exporter/commit/18e29d47e27712fbfb3212a0460a7d460a4db8a1))
+
+* **deps:** Update dependency jest to v30.5.2 ([f41f286](https://github.com/t21n/solix-exporter/commit/f41f286165ffcbfc04db82293769e20c770182f4))
+
+* **deps:** Update dependency @types/node to v24.19.5 ([cb6191c](https://github.com/t21n/solix-exporter/commit/cb6191c7caa1ade123f6cf360a9d6cbc1ba0cdcc))
+
+* **deps:** Update dependency prettier to v3.10.2 ([b3f295e](https://github.com/t21n/solix-exporter/commit/b3f295e5bcd72fee402ff679aad9c3a31c5c225b))
+
+* **deps:** Update github/codeql-action action to v4 ([2879fa9](https://github.com/t21n/solix-exporter/commit/2879fa9fc79e056deb96417ee34eefc07e4c81b3))
+
+* **deps:** Update dependency eslint-plugin-jest to v29.17.5 ([cf24523](https://github.com/t21n/solix-exporter/commit/cf24523cb237d21038a60615fafe0defb4219b8f))
+
+* **deps:** Update dependency express to v5.3.0 ([ccaaf08](https://github.com/t21n/solix-exporter/commit/ccaaf08dd77fda6022c268e730dcfada7043719e))
+
+* **deps:** Update dependency eslint to v10.17.0 ([e1518e3](https://github.com/t21n/solix-exporter/commit/e1518e3825102a501b205c34227466ef6e900eec))
+
+* **deps:** Update dependency ts-jest to v29.4.15 ([30c62ea](https://github.com/t21n/solix-exporter/commit/30c62ea9d1948f13d7b62dbf674c902a8ec1a21d))
+
+* **deps:** Update dependency eslint-plugin-prettier to v5.5.7 ([6bd3949](https://github.com/t21n/solix-exporter/commit/6bd39497b32aee68f703a65fbadace72450f97fe))
+
+* **deps:** Update dependency eslint-import-resolver-typescript to v4.4.6 ([0e07d1b](https://github.com/t21n/solix-exporter/commit/0e07d1b588ef0be4cf543f5975f351b150ed45d4))
+
+* **deps:** Update dependency @eslint/eslintrc to v3.3.7 ([a0e31c9](https://github.com/t21n/solix-exporter/commit/a0e31c9a7b4d60edcbc2e242a22727240abafd54))
+
+* **deps:** Update dependency eslint-config-prettier to v10.2.0 ([c02f1a8](https://github.com/t21n/solix-exporter/commit/c02f1a83f78571ced800974da6ecd11bf717b34c))
+
+
+
+### Testing
+
+* Adding more tests ([42c9453](https://github.com/t21n/solix-exporter/commit/42c9453958f0c0a84fe991896bccf46f248daa5c))
+
+
+
+
 ## [1.3.1](https://github.com/t21n/solix-exporter/compare/v1.3.0...v1.3.1) (2026-12-11)
 
 ### Testing
